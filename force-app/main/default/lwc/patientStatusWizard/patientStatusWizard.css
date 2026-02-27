@@ -1,0 +1,191 @@
+/* Step Content */
+.step-content {
+    min-height: 400px;
+}
+
+/* Patient Search Results */
+.patient-results-container {
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid #dddbda;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+}
+
+.patient-card {
+    border: 1px solid #dddbda;
+    border-radius: 0.25rem;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: white;
+}
+
+.patient-card:hover {
+    background-color: #f3f2f2;
+    border-color: #0176d3; /* 🔵 Info */
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(1, 118, 211, 0.2);
+}
+
+.patient-name {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0176d3; /* 🔵 Info */
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.25rem;
+}
+
+.patient-details {
+    font-size: 0.875rem;
+    color: #706e6b; /* ⚪ Neutral */
+}
+
+.detail-label {
+    font-weight: 600;
+    color: #3e3e3c;
+}
+
+/* Empty State */
+.empty-state {
+    color: #706e6b; /* ⚪ Neutral */
+}
+
+/* Patient Info Box */
+.patient-info-box {
+    background: #f3f2f2;
+    border-left: 4px solid #0176d3; /* 🔵 Info */
+    border-radius: 0.25rem;
+    padding: 1rem;
+}
+
+.info-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #706e6b; /* ⚪ Neutral */
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.info-value {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #0176d3; /* 🔵 Info */
+    margin-top: 0.25rem;
+}
+
+.info-detail {
+    font-size: 0.875rem;
+    color: #706e6b; /* ⚪ Neutral */
+    margin-top: 0.25rem;
+}
+
+/* Status Selection */
+.status-selection-container {
+    background: white;
+    border: 1px solid #dddbda;
+    border-radius: 0.25rem;
+    padding: 1.5rem;
+}
+
+/* Status Flow Diagram */
+.status-flow-diagram {
+    background: #f3f2f2;
+    border-radius: 0.25rem;
+    padding: 1rem;
+}
+
+.flow-path {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.flow-step {
+    background: white;
+    border: 2px solid;
+    border-radius: 0.25rem;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+/* Status Badges - Using Your Color Palette */
+.badge-new {
+    background-color: #e3f3ff;
+    color: #0176D3; /* 🔵 Info */
+    border-color: #0176D3;
+}
+
+.badge-active {
+    background-color: #d7fae1;
+    color: #04844B; /* 🟢 Success */
+    border-color: #04844B;
+}
+
+.badge-inactive {
+    background-color: #fff4e5;
+    color: #FFB75D; /* 🟡 Warning */
+    border-color: #FFB75D;
+}
+
+.badge-archived {
+    background-color: #f3f2f2;
+    color: #706E6B; /* ⚪ Neutral */
+    border-color: #706E6B;
+}
+
+/* Validation Container */
+.validation-container {
+    background: white;
+    border: 1px solid #dddbda;
+    border-radius: 0.25rem;
+    padding: 1rem;
+}
+
+.validation-item {
+    padding: 1rem;
+    border-bottom: 1px solid #f3f2f2;
+}
+
+.validation-item:last-child {
+    border-bottom: none;
+}
+
+.validation-title {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    color: #16325C;
+}
+
+.validation-detail {
+    font-size: 0.875rem;
+    color: #706e6b; /* ⚪ Neutral */
+}
+
+/* Confirmation Box */
+.confirmation-box {
+    background: #fef7f7;
+    border: 2px solid #FFB75D; /* 🟡 Warning */
+    border-radius: 0.5rem;
+    padding: 2rem;
+}
+
+.change-summary {
+    background: white;
+    border-radius: 0.25rem;
+    padding: 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.impact-summary {
+    background: white;
+    border-radius: 0.25rem;
+    padding: 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}

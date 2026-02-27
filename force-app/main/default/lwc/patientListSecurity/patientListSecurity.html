@@ -1,0 +1,235 @@
+<template>
+    <lightning-card title="Patient List - Security View">
+        <div slot="actions">
+            <lightning-button 
+                icon-name="utility:refresh" 
+                variant="neutral" 
+                label="Refresh" 
+                onclick={handleRefresh}>
+            </lightning-button>
+        </div>
+
+        <div class="slds-p-around_medium">
+            <template if:true={isLoading}>
+                <div class="slds-align_absolute-center slds-p-around_large">
+                    <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+                </div>
+            </template>
+
+            <template if:false={isLoading}>
+                <!-- Statistics Cards -->
+                <div class="stats-container slds-m-bottom_large">
+                    <div class="slds-grid slds-wrap slds-gutters">
+                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4">
+                            <div class="stat-card stat-locked" onclick={handleFilterLocked}>
+                                <div class="stat-icon">
+                                    <lightning-icon icon-name="utility:lock" size="small" variant="inverse"></lightning-icon>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-number">{lockedCount}</div>
+                                    <div class="stat-label">Locked Patients</div>
+                                    <div class="stat-description">Active violations</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4">
+                            <div class="stat-card stat-violations" onclick={handleFilterViolations}>
+                                <div class="stat-icon">
+                                    <lightning-icon icon-name="utility:warning" size="small" variant="inverse"></lightning-icon>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-number">{violationsCount}</div>
+                                    <div class="stat-label">With Violations</div>
+                                    <div class="stat-description">Compliance issues</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4">
+                            <div class="stat-card stat-requests" onclick={handleFilterRequests}>
+                                <div class="stat-icon">
+                                    <lightning-icon icon-name="utility:notification" size="small" variant="inverse"></lightning-icon>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-number">{requestsCount}</div>
+                                    <div class="stat-label">Pending Requests</div>
+                                    <div class="stat-description">Access requests</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4">
+                            <div class="stat-card stat-clean" onclick={handleFilterClean}>
+                                <div class="stat-icon">
+                                    <lightning-icon icon-name="utility:check" size="small" variant="inverse"></lightning-icon>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-number">{cleanCount}</div>
+                                    <div class="stat-label">Clean Patients</div>
+                                    <div class="stat-description">No issues</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters and Search -->
+                <div class="slds-grid slds-gutters slds-m-bottom_medium">
+                    <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                        <lightning-combobox
+                            label="Filter by Security Status"
+                            placeholder="Select filter"
+                            options={filterOptions}
+                            value={selectedFilter}
+                            onchange={handleFilterChange}>
+                        </lightning-combobox>
+                    </div>
+
+                    <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                        <lightning-combobox
+                            label="Filter by Patient Status"
+                            placeholder="Select status"
+                            options={statusFilterOptions}
+                            value={selectedStatusFilter}
+                            onchange={handleStatusFilterChange}>
+                        </lightning-combobox>
+                    </div>
+
+                    <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                        <lightning-input
+                            label="Search Patients"
+                            placeholder="Search by name or MRN..."
+                            value={searchKey}
+                            onchange={handleSearch}>
+                        </lightning-input>
+                    </div>
+                </div>
+
+                <!-- Patient List Table -->
+                <template if:true={hasPatients}>
+                    <div class="patient-table-container">
+                        <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_striped">
+                            <thead>
+                                <tr class="slds-line-height_reset">
+                                    <th scope="col">
+                                        <div class="slds-truncate" title="Patient Name">Patient Name</div>
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate" title="MRN">MRN</div>
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate" title="Status">Status</div>
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate" title="Security Indicators">Security Indicators</div>
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate" title="Issues">Issues</div>
+                                    </th>
+                                    <th scope="col">
+                                        <div class="slds-truncate" title="Actions">Actions</div>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={filteredPatients} for:item="patient">
+                                    <tr key={patient.Id} class={patient.rowClass}>
+                                        <td data-label="Patient Name">
+                                            <div class="patient-name-cell">
+                                                <lightning-icon icon-name="standard:account" size="x-small"></lightning-icon>
+                                                <span class="slds-m-left_x-small">{patient.fullName}</span>
+                                            </div>
+                                        </td>
+                                        <td data-label="MRN">
+                                            <div class="slds-truncate">{patient.Medical_Record_Number__c}</div>
+                                        </td>
+                                        <td data-label="Status">
+                                            <lightning-badge label={patient.Status__c} class={patient.statusBadgeClass}></lightning-badge>
+                                        </td>
+                                        <td data-label="Security Indicators">
+                                            <div class="security-badges">
+                                                <template if:true={patient.isLocked}>
+                                                    <span class="security-badge badge-locked" title="Locked - Active Violations">
+                                                        <lightning-icon icon-name="utility:lock" size="xx-small"></lightning-icon>
+                                                    </span>
+                                                </template>
+                                                <template if:true={patient.hasViolations}>
+                                                    <span class="security-badge badge-violation" title="Has Compliance Violations">
+                                                        <lightning-icon icon-name="utility:warning" size="xx-small"></lightning-icon>
+                                                    </span>
+                                                </template>
+                                                <template if:true={patient.hasPendingRequests}>
+                                                    <span class="security-badge badge-request" title="Pending Access Requests">
+                                                        <lightning-icon icon-name="utility:notification" size="xx-small"></lightning-icon>
+                                                    </span>
+                                                </template>
+                                                <template if:true={patient.isClean}>
+                                                    <span class="security-badge badge-clean" title="No Security Issues">
+                                                        <lightning-icon icon-name="utility:check" size="xx-small"></lightning-icon>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </td>
+                                        <td data-label="Issues">
+                                            <div class="slds-truncate">
+                                                <template if:true={patient.issuesSummary}>
+                                                    {patient.issuesSummary}
+                                                </template>
+                                                <template if:false={patient.issuesSummary}>
+                                                    <span class="slds-text-color_success">None</span>
+                                                </template>
+                                            </div>
+                                        </td>
+                                        <td data-label="Actions">
+                                            <lightning-button-menu 
+                                                alternative-text="Show actions" 
+                                                icon-size="x-small"
+                                                menu-alignment="right">
+                                                <lightning-menu-item 
+                                                    value="view" 
+                                                    label="View Patient" 
+                                                    data-patient-id={patient.Id}
+                                                    onclick={handleViewPatient}>
+                                                </lightning-menu-item>
+                                                <template if:true={patient.hasViolations}>
+                                                    <lightning-menu-item 
+                                                        value="violations" 
+                                                        label="View Violations" 
+                                                        data-patient-id={patient.Id}
+                                                        onclick={handleViewViolations}>
+                                                    </lightning-menu-item>
+                                                </template>
+                                                <lightning-menu-item 
+                                                    value="audit" 
+                                                    label="View Audit Trail" 
+                                                    data-patient-id={patient.Id}
+                                                    onclick={handleViewAudit}>
+                                                </lightning-menu-item>
+                                            </lightning-button-menu>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+
+                        <div class="slds-m-top_medium slds-text-align_center">
+                            <p class="slds-text-body_small slds-text-color_weak">
+                                Showing {filteredPatients.length} of {totalPatients} patients
+                            </p>
+                        </div>
+                    </div>
+                </template>
+
+                <template if:false={hasPatients}>
+                    <div class="slds-align_absolute-center slds-p-around_large empty-state">
+                        <lightning-icon icon-name="utility:search" size="large"></lightning-icon>
+                        <p class="slds-m-top_small slds-text-heading_small">No patients found</p>
+                        <p class="slds-text-color_weak">Try adjusting your filters or search criteria.</p>
+                    </div>
+                </template>
+
+            </template>
+        </div>
+    </lightning-card>
+</template>

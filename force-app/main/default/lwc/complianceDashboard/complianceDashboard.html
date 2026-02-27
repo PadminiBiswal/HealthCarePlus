@@ -1,0 +1,269 @@
+<template>
+    <lightning-card title="HIPAA Compliance Dashboard" icon-name="standard:dashboard">
+        <div slot="actions">
+            <lightning-button
+                variant="neutral"
+                label="Refresh"
+                icon-name="utility:refresh"
+                onclick={handleRefresh}>
+            </lightning-button>
+        </div>
+
+        <div class="slds-p-around_medium">
+            <template if:true={isLoading}>
+                <div class="slds-align_absolute-center slds-p-around_large">
+                    <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+                </div>
+            </template>
+
+            <template if:false={isLoading}>
+                <!-- Metrics Grid -->
+                <lightning-layout multiple-rows class="slds-m-bottom_large">
+                    <!-- Total Violations -->
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="4" large-device-size="3" padding="around-small">
+                        <div class="metric-card metric-card-info">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="standard:record" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value">{metrics.totalViolations}</div>
+                                <div class="metric-label">Total Violations</div>
+                            </div>
+                        </div>
+                    </lightning-layout-item>
+
+                    <!-- Open Violations -->
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="4" large-device-size="3" padding="around-small">
+                        <div class="metric-card metric-card-warning">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:warning" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value">{metrics.openViolations}</div>
+                                <div class="metric-label">Open Violations</div>
+                            </div>
+                        </div>
+                    </lightning-layout-item>
+
+                    <!-- Critical Violations -->
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="4" large-device-size="3" padding="around-small">
+                        <div class="metric-card metric-card-critical">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:error" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value">{metrics.criticalViolations}</div>
+                                <div class="metric-label">Critical Violations</div>
+                            </div>
+                        </div>
+                    </lightning-layout-item>
+
+                    <!-- Resolved Last 30 Days -->
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="4" large-device-size="3" padding="around-small">
+                        <div class="metric-card metric-card-success">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:success" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value">{metrics.resolvedLast30Days}</div>
+                                <div class="metric-label">Resolved (30 Days)</div>
+                            </div>
+                        </div>
+                    </lightning-layout-item>
+
+                    <!-- Unauthorized Access Attempts -->
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="4" large-device-size="3" padding="around-small">
+                        <div class="metric-card metric-card-critical">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:block_visitor" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value">{metrics.unauthorizedAttempts}</div>
+                                <div class="metric-label">Unauthorized Access</div>
+                            </div>
+                        </div>
+                    </lightning-layout-item>
+
+                    <!-- Average Resolution Time -->
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="4" large-device-size="3" padding="around-small">
+                        <div class="metric-card metric-card-info">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:clock" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value">{metrics.avgResolutionTime}</div>
+                                <div class="metric-label">Avg Resolution (Days)</div>
+                            </div>
+                        </div>
+                    </lightning-layout-item>
+
+                    <!-- Compliance Score -->
+                    <lightning-layout-item size="12" small-device-size="12" medium-device-size="4" large-device-size="6" padding="around-small">
+                        <div class={complianceScoreClass}>
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:shield" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-content">
+                                <div class="metric-value">{metrics.complianceScore}%</div>
+                                <div class="metric-label">Compliance Score</div>
+                                <div class="score-indicator">
+                                    <div class="score-bar"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </lightning-layout-item>
+                </lightning-layout>
+
+                <!-- Charts Section -->
+                <lightning-layout multiple-rows class="slds-m-bottom_large">
+                    <!-- Violations by Severity -->
+                    <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                        <div class="chart-card">
+                            <h3 class="slds-text-heading_small slds-m-bottom_medium">Violations by Severity</h3>
+                            <template if:true={hasSeverityData}>
+                                <div class="severity-chart">
+                                    <template for:each={severityData} for:item="item">
+                                        <div key={item.label} class="severity-item">
+                                            <div class="severity-header">
+                                                <span class="severity-label">{item.label}</span>
+                                                <span class="severity-count">{item.count}</span>
+                                            </div>
+                                            <div class="severity-bar-container">
+                                                <div class={item.barClass}></div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <template if:false={hasSeverityData}>
+                                <div class="slds-align_absolute-center slds-p-around_medium">
+                                    <p class="slds-text-color_weak">No severity data available</p>
+                                </div>
+                            </template>
+                        </div>
+                    </lightning-layout-item>
+
+                    <!-- Violations by Type -->
+                    <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                        <div class="chart-card">
+                            <h3 class="slds-text-heading_small slds-m-bottom_medium">Violations by Type (Last 30 Days)</h3>
+                            <template if:true={hasTypeData}>
+                                <div class="type-chart">
+                                    <template for:each={typeData} for:item="item">
+                                        <div key={item.label} class="type-item">
+                                            <div class="type-icon">
+                                                <lightning-icon icon-name="utility:record" size="x-small"></lightning-icon>
+                                            </div>
+                                            <div class="type-content">
+                                                <div class="type-label">{item.label}</div>
+                                                <div class="type-count">{item.count} violations</div>
+                                            </div>
+                                            <div class="type-percentage">{item.percentage}%</div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <template if:false={hasTypeData}>
+                                <div class="slds-align_absolute-center slds-p-around_medium">
+                                    <p class="slds-text-color_weak">No type data available</p>
+                                </div>
+                            </template>
+                        </div>
+                    </lightning-layout-item>
+                </lightning-layout>
+
+                <!-- Critical Alerts -->
+                <template if:true={hasCriticalAlerts}>
+                    <div class="slds-m-bottom_large">
+                        <div class="alert-box alert-critical">
+                            <lightning-icon icon-name="utility:warning" size="small" variant="inverse"></lightning-icon>
+                            <div class="alert-content">
+                                <h3 class="alert-title">Critical Alerts Detected</h3>
+                                <ul class="slds-list_dotted">
+                                    <template for:each={criticalAlerts} for:item="alert">
+                                        <li key={alert}>{alert}</li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Recent Violations Table -->
+                <div class="slds-m-top_large">
+                    <div class="table-header">
+                        <h3 class="slds-text-heading_medium">Recent Violations</h3>
+                    </div>
+                    
+                    <template if:true={hasViolations}>
+                        <lightning-datatable
+                            key-field="Id"
+                            data={recentViolations}
+                            columns={columns}
+                            hide-checkbox-column
+                            onrowaction={handleRowAction}>
+                        </lightning-datatable>
+                    </template>
+
+                    <template if:false={hasViolations}>
+                        <div class="slds-align_absolute-center slds-p-around_large">
+                            <lightning-icon icon-name="utility:success" size="medium" variant="success"></lightning-icon>
+                            <p class="slds-m-top_small slds-text-heading_small">No violations found - System is compliant!</p>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+
+        <!-- Detail Modal -->
+        <template if:true={showModal}>
+            <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <header class="slds-modal__header">
+                        <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" onclick={closeModal}>
+                            <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                        </button>
+                        <h2 class="slds-text-heading_medium">Violation Details</h2>
+                    </header>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <template if:true={selectedViolation}>
+                            <dl class="slds-dl_horizontal">
+                                <dt class="slds-dl_horizontal__label">Violation Type:</dt>
+                                <dd class="slds-dl_horizontal__detail">{selectedViolation.Violation_Type__c}</dd>
+
+                                <dt class="slds-dl_horizontal__label">Patient:</dt>
+                                <dd class="slds-dl_horizontal__detail">{selectedViolation.patientName}</dd>
+
+                                <dt class="slds-dl_horizontal__label">User:</dt>
+                                <dd class="slds-dl_horizontal__detail">{selectedViolation.userName}</dd>
+
+                                <dt class="slds-dl_horizontal__label">Severity:</dt>
+                                <dd class="slds-dl_horizontal__detail">
+                                    <lightning-badge label={selectedViolation.Severity__c} class={selectedViolation.severityClass}></lightning-badge>
+                                </dd>
+
+                                <dt class="slds-dl_horizontal__label">Status:</dt>
+                                <dd class="slds-dl_horizontal__detail">
+                                    <lightning-badge label={selectedViolation.Status__c}></lightning-badge>
+                                </dd>
+
+                                <dt class="slds-dl_horizontal__label">Violation Date:</dt>
+                                <dd class="slds-dl_horizontal__detail">
+                                    <lightning-formatted-date-time value={selectedViolation.Violation_Date__c}></lightning-formatted-date-time>
+                                </dd>
+
+                                <dt class="slds-dl_horizontal__label">Description:</dt>
+                                <dd class="slds-dl_horizontal__detail">{selectedViolation.Description__c}</dd>
+                            </dl>
+                        </template>
+                    </div>
+                    <footer class="slds-modal__footer">
+                        <lightning-button variant="neutral" label="Close" onclick={closeModal}></lightning-button>
+                        <lightning-button variant="brand" label="View Record" onclick={viewRecord}></lightning-button>
+                    </footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+    </lightning-card>
+</template>

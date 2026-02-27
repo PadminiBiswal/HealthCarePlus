@@ -1,0 +1,254 @@
+<template>
+    <lightning-card>
+        <div slot="title">
+            <div class="slds-grid slds-grid_vertical-align-center">
+                <lightning-icon icon-name="utility:lock" size="small" class="slds-m-right_small"></lightning-icon>
+                <span>Sensitive Field Access Request</span>
+            </div>
+        </div>
+
+        <div slot="actions">
+            <lightning-button-group>
+                <lightning-button 
+                    label="Request Access" 
+                    variant={requestTabVariant}
+                    onclick={handleRequestTab}>
+                </lightning-button>
+                <lightning-button 
+                    label="Pending Approvals" 
+                    variant={approvalTabVariant}
+                    onclick={handleApprovalTab}
+                    disabled={isNotAdmin}>
+                </lightning-button>
+            </lightning-button-group>
+        </div>
+
+        <div class="slds-p-around_medium">
+            <template if:true={isLoading}>
+                <div class="slds-align_absolute-center slds-p-around_large">
+                    <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+                </div>
+            </template>
+
+            <template if:false={isLoading}>
+                
+                <!-- REQUEST ACCESS TAB -->
+                <template if:true={isRequestTab}>
+                    <div class="request-container">
+                        <h2 class="slds-text-heading_medium slds-m-bottom_medium">
+                            <lightning-icon icon-name="utility:new" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                            Create New Access Request
+                        </h2>
+
+                        <lightning-layout multiple-rows>
+                            <!-- Patient Search -->
+                            <lightning-layout-item size="12" padding="around-small">
+                                <lightning-input
+                                    label="Search Patient by Name or MRN"
+                                    placeholder="Enter at least 2 characters..."
+                                    value={patientSearchKey}
+                                    onchange={handlePatientSearch}>
+                                </lightning-input>
+                            </lightning-layout-item>
+
+                            <!-- Patient Search Results -->
+                            <lightning-layout-item size="12" padding="around-small">
+                                <template if:true={showPatientResults}>
+                                    <div class="patient-results-container">
+                                        <h3 class="slds-text-heading_small slds-m-bottom_small">
+                                            Search Results ({patientResults.length})
+                                        </h3>
+                                        <template for:each={patientResults} for:item="patient">
+                                            <div key={patient.Id} 
+                                                 class="patient-card"
+                                                 data-patient-id={patient.Id}
+                                                 onclick={handlePatientSelect}>
+                                                <div class="slds-grid slds-grid_align-spread">
+                                                    <div class="slds-col">
+                                                        <div class="patient-name">
+                                                            <lightning-icon icon-name="standard:account" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                                                            {patient.First_Name__c} {patient.Last_Name__c}
+                                                        </div>
+                                                        <div class="patient-details">
+                                                            <span class="detail-label">MRN:</span> {patient.Medical_Record_Number__c}
+                                                        </div>
+                                                    </div>
+                                                    <div class="slds-col slds-no-flex">
+                                                        <lightning-badge label={patient.Status__c} class={patient.statusBadgeClass}></lightning-badge>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </lightning-layout-item>
+
+                            <!-- Selected Patient Info -->
+                            <template if:true={selectedPatient}>
+                                <lightning-layout-item size="12" padding="around-small">
+                                    <div class="selected-patient-box">
+                                        <div class="slds-text-heading_small slds-m-bottom_small">Selected Patient:</div>
+                                        <div class="patient-info">
+                                            <lightning-icon icon-name="standard:account" size="small"></lightning-icon>
+                                            <div class="slds-m-left_small">
+                                                <div class="patient-name-large">{selectedPatient.First_Name__c} {selectedPatient.Last_Name__c}</div>
+                                                <div class="patient-detail-text">MRN: {selectedPatient.Medical_Record_Number__c}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </lightning-layout-item>
+
+                                <!-- Field Selection -->
+                                <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                                    <lightning-combobox
+                                        label="Sensitive Field"
+                                        placeholder="Select field to access"
+                                        options={fieldOptions}
+                                        value={selectedField}
+                                        onchange={handleFieldChange}
+                                        required>
+                                    </lightning-combobox>
+                                </lightning-layout-item>
+
+                                <!-- Duration Selection -->
+                                <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                                    <lightning-combobox
+                                        label="Access Duration"
+                                        placeholder="Select duration"
+                                        options={durationOptions}
+                                        value={selectedDuration}
+                                        onchange={handleDurationChange}
+                                        required>
+                                    </lightning-combobox>
+                                </lightning-layout-item>
+
+                                <!-- Reason -->
+                                <lightning-layout-item size="12" padding="around-small">
+                                    <lightning-textarea
+                                        label="Reason for Access"
+                                        placeholder="Enter business justification for accessing this sensitive field..."
+                                        value={accessReason}
+                                        onchange={handleReasonChange}
+                                        required
+                                        max-length="500">
+                                    </lightning-textarea>
+                                </lightning-layout-item>
+
+                                <!-- Submit Button -->
+                                <lightning-layout-item size="12" padding="around-small">
+                                    <div class="slds-align_absolute-center slds-m-top_medium">
+                                        <lightning-button 
+                                            variant="neutral" 
+                                            label="Clear" 
+                                            onclick={handleClear}
+                                            class="slds-m-right_small">
+                                        </lightning-button>
+                                        <lightning-button 
+                                            variant="brand" 
+                                            label="Submit Request" 
+                                            onclick={handleSubmitRequest}
+                                            disabled={isSubmitDisabled}>
+                                        </lightning-button>
+                                    </div>
+                                </lightning-layout-item>
+                            </template>
+                        </lightning-layout>
+                    </div>
+                </template>
+
+                <!-- APPROVAL DASHBOARD TAB -->
+                <template if:true={isApprovalTab}>
+                    <div class="approval-container">
+                        <h2 class="slds-text-heading_medium slds-m-bottom_medium">
+                            <lightning-icon icon-name="utility:approval" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                            Pending Access Requests
+                        </h2>
+
+                        <template if:true={hasPendingRequests}>
+                            <div class="request-cards-container">
+                                <template for:each={pendingRequests} for:item="request">
+                                    <div key={request.Id} class="request-card">
+                                        <div class="request-header">
+                                            <div class="slds-grid slds-grid_align-spread">
+                                                <div class="slds-col">
+                                                    <div class="request-title">
+                                                        <lightning-icon icon-name="utility:lock" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                                                        {request.fieldLabel} Access Request
+                                                    </div>
+                                                </div>
+                                                <div class="slds-col slds-no-flex">
+                                                    <lightning-badge label={request.Status__c} class="badge-pending"></lightning-badge>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="request-body">
+                                            <dl class="slds-dl_horizontal">
+                                                <dt class="slds-dl_horizontal__label">Patient:</dt>
+                                                <dd class="slds-dl_horizontal__detail">{request.patientName}</dd>
+
+                                                <dt class="slds-dl_horizontal__label">Requested By:</dt>
+                                                <dd class="slds-dl_horizontal__detail">{request.requestedByName}</dd>
+
+                                                <dt class="slds-dl_horizontal__label">Field:</dt>
+                                                <dd class="slds-dl_horizontal__detail">{request.Field_Name__c}</dd>
+
+                                                <dt class="slds-dl_horizontal__label">Duration:</dt>
+                                                <dd class="slds-dl_horizontal__detail">{request.durationLabel}</dd>
+
+                                                <dt class="slds-dl_horizontal__label">Requested:</dt>
+                                                <dd class="slds-dl_horizontal__detail">{request.requestedDate}</dd>
+
+                                                <dt class="slds-dl_horizontal__label">Reason:</dt>
+                                                <dd class="slds-dl_horizontal__detail request-reason">{request.Reason__c}</dd>
+                                            </dl>
+                                        </div>
+
+                                        <div class="request-actions">
+                                            <lightning-button 
+                                                variant="destructive" 
+                                                label="Deny" 
+                                                data-request-id={request.Id}
+                                                onclick={handleDeny}
+                                                class="slds-m-right_small">
+                                            </lightning-button>
+                                            <lightning-button 
+                                                variant="success" 
+                                                label="Approve" 
+                                                data-request-id={request.Id}
+                                                onclick={handleApprove}>
+                                            </lightning-button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+
+                        <template if:false={hasPendingRequests}>
+                            <div class="slds-align_absolute-center slds-p-around_large empty-state">
+                                <lightning-icon icon-name="utility:check" size="large" variant="success"></lightning-icon>
+                                <p class="slds-m-top_small slds-text-heading_small">No pending access requests</p>
+                                <p class="slds-text-color_weak">All requests have been processed.</p>
+                            </div>
+                        </template>
+
+                        <!-- Recent Approvals/Denials -->
+                        <template if:true={hasProcessedRequests}>
+                            <div class="slds-m-top_x-large">
+                                <h3 class="slds-text-heading_small slds-m-bottom_medium">Recently Processed</h3>
+                                
+                                <lightning-datatable
+                                    key-field="Id"
+                                    data={processedRequests}
+                                    columns={processedColumns}
+                                    hide-checkbox-column>
+                                </lightning-datatable>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+            </template>
+        </div>
+    </lightning-card>
+</template>

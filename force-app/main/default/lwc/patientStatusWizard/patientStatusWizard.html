@@ -1,0 +1,370 @@
+<template>
+    <lightning-card>
+        <div slot="title">
+            <div class="slds-grid slds-grid_vertical-align-center">
+                <lightning-icon icon-name="utility:change_record_type" size="small" class="slds-m-right_small"></lightning-icon>
+                <span class="slds-m-right_small">Change Patient Status</span>
+                <template if:true={currentPatient}>
+                    <lightning-badge label={currentStatusLabel} class={currentStatusClass}></lightning-badge>
+                </template>
+            </div>
+        </div>
+
+        <div class="slds-p-around_medium">
+            <template if:true={isLoading}>
+                <div class="slds-align_absolute-center slds-p-around_large">
+                    <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+                </div>
+            </template>
+
+            <template if:false={isLoading}>
+                <!-- Progress Indicator -->
+                <div class="slds-m-bottom_large">
+                    <lightning-progress-indicator 
+                        current-step={currentStep} 
+                        type="path" 
+                        variant="base">
+                        <lightning-progress-step label="Select Patient" value="step1"></lightning-progress-step>
+                        <lightning-progress-step label="Choose Status" value="step2"></lightning-progress-step>
+                        <lightning-progress-step label="Validation" value="step3"></lightning-progress-step>
+                        <lightning-progress-step label="Confirm" value="step4"></lightning-progress-step>
+                    </lightning-progress-indicator>
+                </div>
+
+                <!-- Step 1: Select Patient -->
+                <template if:true={isStep1}>
+                    <div class="step-content">
+                        <h2 class="slds-text-heading_medium slds-m-bottom_medium">
+                            <lightning-icon icon-name="utility:search" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                            Step 1: Select Patient
+                        </h2>
+                        
+                        <lightning-layout multiple-rows>
+                            <lightning-layout-item size="12" padding="around-small">
+                                <lightning-input
+                                    label="Search Patient by Name or MRN"
+                                    placeholder="Enter at least 2 characters..."
+                                    value={patientSearchKey}
+                                    onchange={handlePatientSearch}>
+                                </lightning-input>
+                            </lightning-layout-item>
+
+                            <lightning-layout-item size="12" padding="around-small">
+                                <template if:true={showPatientResults}>
+                                    <div class="patient-results-container">
+                                        <h3 class="slds-text-heading_small slds-m-bottom_small">
+                                            Search Results ({patientResults.length})
+                                        </h3>
+                                        <template for:each={patientResults} for:item="patient">
+                                            <div key={patient.Id} 
+                                                 class="patient-card"
+                                                 data-patient-id={patient.Id}
+                                                 onclick={handlePatientSelect}>
+                                                <div class="slds-grid slds-grid_align-spread">
+                                                    <div class="slds-col">
+                                                        <div class="patient-name">
+                                                            <lightning-icon icon-name="standard:account" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                                                            {patient.First_Name__c} {patient.Last_Name__c}
+                                                        </div>
+                                                        <div class="patient-details">
+                                                            <span class="detail-label">MRN:</span> {patient.Medical_Record_Number__c}
+                                                            <span class="slds-m-left_medium">
+                                                                <span class="detail-label">DOB:</span> {patient.Date_of_Birth__c}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="slds-col slds-no-flex">
+                                                        <lightning-badge label={patient.Status__c} class={patient.statusBadgeClass}></lightning-badge>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <template if:true={showNoPatientResults}>
+                                    <div class="slds-align_absolute-center slds-p-around_medium empty-state">
+                                        <lightning-icon icon-name="utility:search" size="small"></lightning-icon>
+                                        <p class="slds-m-top_small">No patients found. Try a different search term.</p>
+                                    </div>
+                                </template>
+                            </lightning-layout-item>
+                        </lightning-layout>
+                    </div>
+                </template>
+
+                <!-- Step 2: Choose Status -->
+                <template if:true={isStep2}>
+                    <div class="step-content">
+                        <h2 class="slds-text-heading_medium slds-m-bottom_medium">
+                            <lightning-icon icon-name="utility:change_owner" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                            Step 2: Choose New Status
+                        </h2>
+
+                        <template if:true={currentPatient}>
+                            <div class="patient-info-box slds-m-bottom_large">
+                                <div class="slds-grid slds-grid_vertical-align-center">
+                                    <div class="slds-col">
+                                        <div class="info-label">Selected Patient:</div>
+                                        <div class="info-value">{currentPatient.First_Name__c} {currentPatient.Last_Name__c}</div>
+                                        <div class="info-detail">MRN: {currentPatient.Medical_Record_Number__c}</div>
+                                    </div>
+                                    <div class="slds-col slds-no-flex">
+                                        <div class="info-label">Current Status:</div>
+                                        <lightning-badge label={currentPatient.Status__c} class={currentStatusClass}></lightning-badge>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <div class="status-selection-container">
+                            <h3 class="slds-text-heading_small slds-m-bottom_small">Select New Status</h3>
+                            
+                            <template if:true={hasValidTransitions}>
+                                <lightning-radio-group
+                                    name="statusRadio"
+                                    options={validStatusOptions}
+                                    value={selectedNewStatus}
+                                    onchange={handleStatusChange}
+                                    type="button">
+                                </lightning-radio-group>
+                            </template>
+
+                            <template if:false={hasValidTransitions}>
+                                <div class="slds-notify slds-notify_alert slds-alert_warning">
+                                    <lightning-icon icon-name="utility:warning" size="x-small" variant="warning"></lightning-icon>
+                                    <span class="slds-m-left_small">No valid status transitions available from {currentPatient.Status__c}.</span>
+                                </div>
+                            </template>
+                        </div>
+
+                        <template if:true={hasValidTransitions}>
+                            <div class="slds-m-top_large">
+                                <div class="status-flow-diagram">
+                                    <h3 class="slds-text-heading_small slds-m-bottom_small">Valid Status Flow</h3>
+                                    <div class="flow-path">
+                                        <span class="flow-step badge-new">New</span>
+                                        <lightning-icon icon-name="utility:forward" size="xx-small"></lightning-icon>
+                                        <span class="flow-step badge-active">Active</span>
+                                        <lightning-icon icon-name="utility:forward" size="xx-small"></lightning-icon>
+                                        <span class="flow-step badge-inactive">Inactive</span>
+                                        <lightning-icon icon-name="utility:forward" size="xx-small"></lightning-icon>
+                                        <span class="flow-step badge-archived">Archived</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- Step 3: Validation -->
+                <template if:true={isStep3}>
+                    <div class="step-content">
+                        <h2 class="slds-text-heading_medium slds-m-bottom_medium">
+                                    <lightning-icon icon-name="utility:check" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                                    Step 3: Pre-Change Validation
+                                </h2>
+
+                                <!-- Quick edit button to open patient record for immediate fixes -->
+                                <template if:true={currentPatient}>
+                                    <div class="slds-m-bottom_medium">
+                                        <lightning-button variant="neutral" label="Edit Patient" onclick={handleEditPatient} class="slds-m-top_small"></lightning-button>
+                                    </div>
+                                </template>
+
+                        <div class="validation-container">
+                            <div class="validation-item">
+                                <div class="slds-grid slds-grid_vertical-align-center">
+                                    <div class="slds-col slds-no-flex slds-m-right_small">
+                                        <template if:true={validationResults.hasEmergencyContact}>
+                                            <lightning-icon icon-name="utility:success" size="small" variant="success"></lightning-icon>
+                                        </template>
+                                        <template if:false={validationResults.hasEmergencyContact}>
+                                            <lightning-icon icon-name="utility:error" size="small" variant="error"></lightning-icon>
+                                        </template>
+                                    </div>
+                                    <div class="slds-col">
+                                        <div class="validation-title">Emergency Contact Information</div>
+                                        <div class="validation-detail">{validationResults.emergencyContactMessage}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="validation-item">
+                                <div class="slds-grid slds-grid_vertical-align-center">
+                                    <div class="slds-col slds-no-flex slds-m-right_small">
+                                        <template if:true={validationResults.isValidTransition}>
+                                            <lightning-icon icon-name="utility:success" size="small" variant="success"></lightning-icon>
+                                        </template>
+                                        <template if:false={validationResults.isValidTransition}>
+                                            <lightning-icon icon-name="utility:error" size="small" variant="error"></lightning-icon>
+                                        </template>
+                                    </div>
+                                    <div class="slds-col">
+                                        <div class="validation-title">Status Transition Validation</div>
+                                        <div class="validation-detail">Transition from {currentPatient.Status__c} to {selectedNewStatus} is valid.</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="validation-item">
+                                <div class="slds-grid slds-grid_vertical-align-center">
+                                    <div class="slds-col slds-no-flex slds-m-right_small">
+                                        <template if:true={validationResults.hasFutureAppointments}>
+                                            <lightning-icon icon-name="utility:warning" size="small" variant="warning"></lightning-icon>
+                                        </template>
+                                        <template if:false={validationResults.hasFutureAppointments}>
+                                            <lightning-icon icon-name="utility:check" size="small"></lightning-icon>
+                                        </template>
+                                    </div>
+                                    <div class="slds-col">
+                                        <div class="validation-title">Future Appointments</div>
+                                        <div class="validation-detail">{validationResults.appointmentsMessage}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="validation-item">
+                                <div class="slds-grid slds-grid_vertical-align-center">
+                                    <div class="slds-col slds-no-flex slds-m-right_small">
+                                        <lightning-icon icon-name="utility:notification" size="small"></lightning-icon>
+                                    </div>
+                                    <div class="slds-col">
+                                        <div class="validation-title">Care Team Notification</div>
+                                        <div class="validation-detail">{validationResults.notificationMessage}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <template if:true={hasValidationWarnings}>
+                            <div class="slds-notify slds-notify_alert slds-alert_warning slds-m-top_medium">
+                                <lightning-icon icon-name="utility:warning" size="small" variant="warning"></lightning-icon>
+                                <div class="slds-m-left_small">
+                                    <h3 class="slds-text-heading_small">Warnings:</h3>
+                                    <ul class="slds-list_dotted slds-m-top_x-small">
+                                        <template for:each={validationWarnings} for:item="warning">
+                                            <li key={warning}>{warning}</li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template if:true={hasValidationErrors}>
+                            <div class="slds-notify slds-notify_alert slds-alert_error slds-m-top_medium">
+                                <lightning-icon icon-name="utility:error" size="small" variant="error"></lightning-icon>
+                                <div class="slds-m-left_small">
+                                    <h3 class="slds-text-heading_small">Errors - Cannot Proceed:</h3>
+                                    <ul class="slds-list_dotted slds-m-top_x-small">
+                                        <template for:each={validationErrors} for:item="error">
+                                            <li key={error}>{error}</li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- Step 4: Confirm -->
+                <template if:true={isStep4}>
+                    <div class="step-content">
+                        <h2 class="slds-text-heading_medium slds-m-bottom_medium">
+                            <lightning-icon icon-name="utility:warning" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                            Step 4: Confirm Status Change
+                        </h2>
+
+                        <div class="confirmation-box">
+                            <div class="slds-text-align_center slds-m-bottom_large">
+                                <lightning-icon icon-name="utility:warning" size="large" variant="warning"></lightning-icon>
+                                <h3 class="slds-text-heading_medium slds-m-top_small">You are about to change the patient status</h3>
+                            </div>
+
+                            <div class="change-summary">
+                                <dl class="slds-dl_horizontal">
+                                    <dt class="slds-dl_horizontal__label">Patient:</dt>
+                                    <dd class="slds-dl_horizontal__detail">{currentPatient.First_Name__c} {currentPatient.Last_Name__c}</dd>
+
+                                    <dt class="slds-dl_horizontal__label">MRN:</dt>
+                                    <dd class="slds-dl_horizontal__detail">{currentPatient.Medical_Record_Number__c}</dd>
+
+                                    <dt class="slds-dl_horizontal__label">Current Status:</dt>
+                                    <dd class="slds-dl_horizontal__detail">
+                                        <lightning-badge label={currentPatient.Status__c} class={currentStatusClass}></lightning-badge>
+                                    </dd>
+
+                                    <dt class="slds-dl_horizontal__label">New Status:</dt>
+                                    <dd class="slds-dl_horizontal__detail">
+                                        <lightning-badge label={selectedNewStatus} class={newStatusClass}></lightning-badge>
+                                    </dd>
+                                </dl>
+                            </div>
+
+                            <div class="impact-summary slds-m-top_medium">
+                                <h3 class="slds-text-heading_small slds-m-bottom_small">This change will:</h3>
+                                <ul class="slds-list_dotted">
+                                    <template for:each={impactItems} for:item="impact">
+                                        <li key={impact}>{impact}</li>
+                                    </template>
+                                </ul>
+                            </div>
+
+                            <div class="slds-m-top_medium">
+                                <lightning-textarea
+                                    label="Reason for Status Change (Optional)"
+                                    placeholder="Enter reason for audit trail..."
+                                    value={changeReason}
+                                    onchange={handleReasonChange}
+                                    max-length="500">
+                                </lightning-textarea>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Navigation Buttons -->
+                <div class="slds-m-top_large slds-border_top slds-p-top_medium">
+                    <div class="slds-grid slds-grid_align-spread">
+                        <div class="slds-col">
+                            <lightning-button 
+                                variant="neutral" 
+                                label="Cancel" 
+                                onclick={handleCancel}>
+                            </lightning-button>
+                        </div>
+                        <div class="slds-col slds-no-flex">
+                            <lightning-button
+                                variant="neutral"
+                                label="Previous"
+                                icon-name="utility:back"
+                                onclick={handlePrevious}
+                                disabled={isPreviousDisabled}
+                                class="slds-m-right_small">
+                            </lightning-button>
+                            <template if:false={isLastStep}>
+                                <lightning-button
+                                    variant="brand"
+                                    label="Next"
+                                    icon-name="utility:forward"
+                                    icon-position="right"
+                                    onclick={handleNext}
+                                    disabled={isNextDisabled}>
+                                </lightning-button>
+                            </template>
+                            <template if:true={isLastStep}>
+                                <lightning-button
+                                    variant="success"
+                                    label="Confirm & Save"
+                                    icon-name="utility:check"
+                                    onclick={handleConfirm}
+                                    disabled={isConfirmDisabled}>
+                                </lightning-button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+</template>
